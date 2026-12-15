@@ -23,7 +23,7 @@ final class ReleaseUpdateModel: ObservableObject {
 
     private let releasesURL = URL(string: "https://api.github.com/repos/youef/ipa_app_ios/releases?per_page=15")!
     private let repositoryURL = URL(string: "https://github.com/youef/ipa_app_ios/releases")!
-    private let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+    private let currentBuild = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1") ?? 1
 
     var ipaAsset: URL? {
         release?.assets.first(where: { $0.name.lowercased().hasSuffix(".ipa") })?.browser_download_url
@@ -31,7 +31,7 @@ final class ReleaseUpdateModel: ObservableObject {
 
     var updateAvailable: Bool {
         guard let release else { return false }
-        return normalized(release.tag_name) != normalized(currentVersion)
+        return buildNumber(release.tag_name) > currentBuild
     }
 
     func check() async {
@@ -64,10 +64,8 @@ final class ReleaseUpdateModel: ObservableObject {
         }
     }
 
-    private func normalized(_ value: String) -> String {
-        value.lowercased().replacingOccurrences(of: "yousef-terminal-build-", with: "")
-            .replacingOccurrences(of: "v", with: "")
-            .trimmingCharacters(in: CharacterSet(charactersIn: " .-_"))
+    private func buildNumber(_ tag: String) -> Int {
+        Int(tag.split(separator: "-").last ?? "") ?? 0
     }
 
     private func notifyIfNeeded(tag: String) async {
