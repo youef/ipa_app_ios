@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -57,3 +57,12 @@ jobs:
           path: YousefTerminal-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish IPA to GitHub Release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: yousef-terminal-build-${{ github.run_number }}
+          name: Yousef Terminal build ${{ github.run_number }}
+          prerelease: true
+          files: YousefTerminal-unsigned.ipa
