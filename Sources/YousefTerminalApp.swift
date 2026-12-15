@@ -234,7 +234,7 @@ struct TerminalRootView: View {
                 setting("اللغة", value: "العربية", icon: "character.bubble")
                 setting("المظهر", value: "داكن", icon: "moon.stars")
                 setting("مكان الحفظ", value: "على هذا الجهاز", icon: "iphone")
-                setting("سجل الأوامر", value: "\(history.count) أمر", icon: "clock.arrow.circlepath")
+                setting("سجل الأوامر", value: "\(history.count) أمر", icon: "clock.arrow.circlepath")\n                UpdateCenterView()\n                VStack(alignment: .leading, spacing: 7) {\n                    Label("بيئة Linux", systemImage: "terminal.fill").font(.system(size: 14, weight: .bold))\n                    Text("هذه النسخة توفر مساحة أوامر وملفات معزولة داخل iOS. نواة الجهاز تبقى نواة Apple؛ تشغيل نواة Linux كاملة يحتاج محاكاة افتراضية مدعومة، ولا يمكن استبدال نواة iOS.")\n                        .font(.system(size: 11)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)\n                }.padding(14).background(Palette.panel, in: RoundedRectangle(cornerRadius: 14))
                 Button(role: .destructive) {
                     history.removeAll()
                     UserDefaults.standard.removeObject(forKey: "yousef.history")
