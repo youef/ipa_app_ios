@@ -20,11 +20,12 @@ private enum Palette {
 }
 
 private enum Tab: String, CaseIterable {
-    case home = "الرئيسية", terminal = "الطرفية", files = "ملفاتي", settings = "الإعدادات"
+    case home = "الرئيسية", terminal = "الطرفية", lab = "المختبر", files = "ملفاتي", settings = "الإعدادات"
     var icon: String {
         switch self {
         case .home: "square.grid.2x2"
         case .terminal: "terminal"
+        case .lab: "chevron.left.forwardslash.chevron.right"
         case .files: "folder"
         case .settings: "gearshape"
         }
@@ -54,6 +55,7 @@ struct TerminalRootView: View {
                     switch tab {
                     case .home: home
                     case .terminal: terminal
+                    case .lab: CodeLabView()
                     case .files: files
                     case .settings: settings
                     }
