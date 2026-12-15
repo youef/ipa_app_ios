@@ -1,32 +1,28 @@
 # YOUSEF TERMINAL
 
-A native SwiftUI terminal-style developer workspace for iPhone.
+A native SwiftUI, Arabic-first developer workspace for iPhone.
 
-## Features in v1
-- Premium dark interface with Arabic/English-friendly layout
-- Interactive command console with a safe built-in command interpreter
-- Command history and quick command chips
-- Dashboard, tools and settings tabs
-- GitHub Actions workflow that builds an **unsigned IPA** on macOS
+## Current interface
+- Native iOS dark UI with Arabic right-to-left navigation
+- Local-first dashboard, terminal console, file browser and settings
+- On-device command history persisted with UserDefaults
+- App-sandbox file operations: `pwd`, `ls`, `mkdir`, `touch`, `cat`, and `write`
+- Safe built-in command interpreter; no arbitrary shell execution
 
-## Important iOS limitation
-iOS apps run in a sandbox. This app does not provide a general Linux shell, root access, package manager, or arbitrary process execution. The built-in console currently implements a small set of app-local demonstration commands. SSH and remote host execution are not enabled in this initial version.
+## iOS sandbox note
+This is a local workspace inside the app's Documents directory, not a full Linux distribution. It does not provide root access, arbitrary process execution, package managers, or unrestricted access to other apps' files. SSH and remote execution are not included yet.
 
 ## Build without a Mac
 1. Open the repository's **Actions** tab.
-2. Enable GitHub Actions if prompted.
-3. Run **Build iOS IPA** using **Run workflow**, or push a commit.
-4. Download the `YousefTerminal-unsigned-ipa` artifact from the completed run.
+2. Choose **Build iOS IPA** and select **Run workflow**, or push to `main`.
+3. Download the `YousefTerminal-unsigned-ipa` artifact from the completed run. Manual workflow runs also publish a prerelease asset.
 
-The generated IPA is unsigned. Install it using a sideloading tool that signs apps with your Apple Account (for example, AltStore or SideStore). A valid signing/provisioning setup is required; this workflow does not bypass Apple's signing requirements.
+The IPA is unsigned. Install it using a sideloading tool with a valid Apple signing/provisioning setup, such as AltStore or SideStore. This workflow does not bypass Apple's signing requirements.
 
 ## Build locally (macOS)
-Install Xcode and XcodeGen, then:
+Install Xcode and XcodeGen, then run:
 
 ```sh
 xcodegen generate
 xcodebuild -project YousefTerminal.xcodeproj -scheme YousefTerminal -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO
 ```
-
-## License
-Personal project. Add a license before redistributing.
