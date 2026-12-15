@@ -6,140 +6,114 @@ struct YousefTerminalApp: App {
         WindowGroup {
             TerminalRootView()
                 .preferredColorScheme(.dark)
+                .environment(\.layoutDirection, .rightToLeft)
         }
     }
 }
 
-private enum YTheme {
-    static let bg = Color(red: 0.035, green: 0.055, blue: 0.09)
-    static let panel = Color(red: 0.065, green: 0.09, blue: 0.14)
-    static let panel2 = Color(red: 0.085, green: 0.12, blue: 0.18)
-    static let mint = Color(red: 0.20, green: 0.91, blue: 0.72)
-    static let blue = Color(red: 0.30, green: 0.62, blue: 1.0)
-    static let muted = Color(red: 0.52, green: 0.61, blue: 0.72)
+private enum Palette {
+    static let bg = Color(red: 0.035, green: 0.047, blue: 0.075)
+    static let panel = Color(red: 0.075, green: 0.09, blue: 0.13)
+    static let raised = Color(red: 0.105, green: 0.125, blue: 0.17)
+    static let mint = Color(red: 0.28, green: 0.91, blue: 0.73)
+    static let muted = Color(red: 0.55, green: 0.62, blue: 0.72)
 }
 
-private enum AppTab: String, CaseIterable {
-    case home = "الرئيسية"
-    case terminal = "Terminal"
-    case tools = "الأدوات"
-    case settings = "الإعدادات"
-
-    var symbol: String {
+private enum Tab: String, CaseIterable {
+    case home = "الرئيسية", terminal = "الطرفية", files = "ملفاتي", settings = "الإعدادات"
+    var icon: String {
         switch self {
-        case .home: return "square.grid.2x2.fill"
-        case .terminal: return "chevron.left.forwardslash.chevron.right"
-        case .tools: return "wrench.and.screwdriver.fill"
-        case .settings: return "slider.horizontal.3"
+        case .home: "square.grid.2x2"
+        case .terminal: "terminal"
+        case .files: "folder"
+        case .settings: "gearshape"
         }
     }
 }
 
 struct TerminalRootView: View {
-    @State private var tab: AppTab = .home
+    @State private var tab: Tab = .home
     @State private var command = ""
-    @State private var output: [String] = [
-        "YOUSEF TERMINAL [Version 1.0]",
-        "Secure local console initialized.",
-        "Type 'help' to view available commands.",
-        ""
-    ]
-    @State private var history: [String] = []
-    @State private var sessionCount = 1
+    @State private var output = ["YOUSEF TERMINAL • الإصدار 1.1", "مساحة عمل محلية آمنة جاهزة.", "اكتب help لعرض الأوامر.", ""]
+    @State private var history = UserDefaults.standard.stringArray(forKey: "yousef.history") ?? []
+    @State private var directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    @State private var refresh = false
+
+    private var root: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    private var items: [URL] {
+        _ = refresh
+        return (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]))?.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending } ?? []
+    }
 
     var body: some View {
         ZStack {
-            YTheme.bg.ignoresSafeArea()
+            Palette.bg.ignoresSafeArea()
             VStack(spacing: 0) {
                 header
                 Group {
                     switch tab {
-                    case .home: dashboard
+                    case .home: home
                     case .terminal: terminal
-                    case .tools: tools
+                    case .files: files
                     case .settings: settings
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                bottomBar
+                tabBar
             }
         }
-        .preferredColorScheme(.dark)
+        .tint(Palette.mint)
     }
 
     private var header: some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14).fill(YTheme.mint.opacity(0.13))
-                Image(systemName: "terminal.fill")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(YTheme.mint)
-            }
-            .frame(width: 44, height: 44)
-
+            Image(systemName: "terminal.fill")
+                .font(.system(size: 21, weight: .bold)).foregroundStyle(Palette.mint)
+                .frame(width: 46, height: 46)
+                .background(Palette.mint.opacity(0.13), in: RoundedRectangle(cornerRadius: 15))
             VStack(alignment: .leading, spacing: 3) {
-                Text("YOUSEF").font(.system(size: 17, weight: .black, design: .rounded)).tracking(2)
-                Text("DEVELOPER ENVIRONMENT").font(.system(size: 9, weight: .semibold, design: .monospaced)).tracking(1.3).foregroundStyle(YTheme.muted)
+                Text("يوسف").font(.system(size: 19, weight: .heavy, design: .rounded))
+                Text("مساحة المطوّر المحلية").font(.system(size: 10)).foregroundStyle(Palette.muted)
             }
             Spacer()
-            HStack(spacing: 6) {
-                Circle().fill(YTheme.mint).frame(width: 7, height: 7)
-                Text("LOCAL").font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(YTheme.mint)
-            }
-            .padding(.horizontal, 11).padding(.vertical, 8)
-            .background(YTheme.mint.opacity(0.10), in: Capsule())
+            Label("على هذا الجهاز", systemImage: "iphone")
+                .font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.mint)
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .background(Palette.mint.opacity(0.1), in: Capsule())
         }
-        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 16)
+        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 15)
     }
 
-    private var dashboard: some View {
+    private var home: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("مساحة عملك،").font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                    Text("بأسلوب المطورين المحترفين.").font(.system(size: 17, weight: .medium)).foregroundStyle(YTheme.muted)
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("مساحة عملك،").font(.system(size: 29, weight: .bold, design: .rounded))
+                    Text("أدواتك وملفاتك في مكان واحد.").font(.system(size: 15)).foregroundStyle(Palette.muted)
                 }
                 HStack(spacing: 10) {
-                    metric("الجلسات", value: "\(sessionCount)", icon: "terminal", tint: YTheme.mint)
-                    metric("الأوامر", value: "\(history.count)", icon: "command", tint: YTheme.blue)
-                    metric("الحالة", value: "جاهز", icon: "checkmark.circle", tint: YTheme.mint)
-                }
-                VStack(alignment: .leading, spacing: 14) {
-                    sectionTitle("تشغيل سريع", subtitle: "ابدأ جلسة جديدة")
-                    Button { tab = .terminal } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: "chevron.left.forwardslash.chevron.right")
-                                .font(.system(size: 22, weight: .bold)).foregroundStyle(YTheme.mint)
-                                .frame(width: 48, height: 48)
-                                .background(YTheme.mint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("فتح Terminal").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-                                Text("أوامر محلية داخل التطبيق").font(.system(size: 12)).foregroundStyle(YTheme.muted)
-                            }
-                            Spacer()
-                            Image(systemName: "arrow.up.left").foregroundStyle(YTheme.mint)
-                        }
-                        .padding(16).background(YTheme.panel, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.06)))
-                    }
-                    .buttonStyle(.plain)
+                    stat("الأوامر", "\(history.count)", "command")
+                    stat("العناصر", "\(items.count)", "folder")
+                    stat("التخزين", "محلي", "iphone")
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionTitle("بيئة العمل", subtitle: "الوحدات المتاحة")
-                    featureRow("Command Console", detail: "مفسّر أوامر مدمج", icon: "terminal.fill", status: "متاح")
-                    featureRow("Command History", detail: "سجل الأوامر السابقة", icon: "clock.arrow.circlepath", status: "متاح")
-                    featureRow("SSH Client", detail: "الاتصال بالخوادم البعيدة", icon: "network", status: "قريباً")
-                    featureRow("Code Workspace", detail: "مساحة ملفات ومشاريع", icon: "folder.fill", status: "قريباً")
+                    section("ابدأ العمل", "وصول سريع")
+                    actionCard("افتح الطرفية", detail: "نفّذ أوامر داخل مساحة التطبيق", icon: "chevron.left.forwardslash.chevron.right", tint: Palette.mint) { tab = .terminal }
+                    actionCard("مساحة الملفات", detail: "تصفّح ملفاتك المحلية", icon: "folder.fill", tint: .blue) { tab = .files }
                 }
-                HStack(spacing: 8) {
-                    Image(systemName: "info.circle.fill").foregroundStyle(YTheme.blue)
-                    Text("هذه نسخة أولية آمنة؛ لا توفر صلاحيات نظام أوامر Linux كاملة.")
-                        .font(.system(size: 11)).foregroundStyle(YTheme.muted)
+                VStack(alignment: .leading, spacing: 10) {
+                    section("خصوصيتك أولاً", "محلي أولاً")
+                    Label {
+                        Text("ملفاتك وسجل أوامرك محفوظة داخل التطبيق على جهازك، ولا تُرفع إلى خادم في هذه النسخة.")
+                            .font(.system(size: 12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "lock.shield.fill").foregroundStyle(Palette.mint)
+                    }
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Palette.mint.opacity(0.07), in: RoundedRectangle(cornerRadius: 15))
                 }
-                .padding(13).frame(maxWidth: .infinity, alignment: .leading)
-                .background(YTheme.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 20).padding(.bottom, 24)
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 24)
         }
     }
 
@@ -147,188 +121,258 @@ struct TerminalRootView: View {
         VStack(spacing: 0) {
             HStack {
                 HStack(spacing: 6) {
-                    Circle().fill(Color.red.opacity(0.9)).frame(width: 8, height: 8)
-                    Circle().fill(Color.orange.opacity(0.9)).frame(width: 8, height: 8)
-                    Circle().fill(YTheme.mint).frame(width: 8, height: 8)
+                    Circle().fill(.red.opacity(0.85)).frame(width: 8, height: 8)
+                    Circle().fill(.orange.opacity(0.85)).frame(width: 8, height: 8)
+                    Circle().fill(Palette.mint).frame(width: 8, height: 8)
                 }
-                Text("yousef@iphone: ~").font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(YTheme.muted)
                 Spacer()
-                Text("SESSION 01").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(YTheme.mint)
+                Text("جلسة محلية • YOUSEF").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(Palette.muted)
             }
-            .padding(14).background(YTheme.panel2)
+            .padding(13).background(Palette.raised)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 7) {
                         ForEach(Array(output.enumerated()), id: \.offset) { index, line in
                             Text(line.isEmpty ? " " : line)
                                 .font(.system(size: 12, weight: .medium, design: .monospaced))
-                                .foregroundStyle(line.hasPrefix("$") ? YTheme.mint : (line.hasPrefix("!") ? Color.orange : Color(red: 0.78, green: 0.84, blue: 0.91)))
+                                .foregroundStyle(line.hasPrefix("$") ? Palette.mint : (line.hasPrefix("خطأ:") ? .orange : Color(red: 0.82, green: 0.86, blue: 0.92)))
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(index)
+                                .textSelection(.enabled).id(index)
                         }
-                    }
-                    .padding(14)
+                    }.padding(14)
                 }
-                .onChange(of: output.count) { _, _ in
-                    proxy.scrollTo(output.count - 1, anchor: .bottom)
-                }
+                .onChange(of: output.count) { _, count in proxy.scrollTo(count - 1, anchor: .bottom) }
             }
-            .background(Color(red: 0.025, green: 0.04, blue: 0.065))
-            HStack(spacing: 8) {
-                Text("$").font(.system(size: 15, weight: .bold, design: .monospaced)).foregroundStyle(YTheme.mint)
-                TextField("اكتب أمراً...", text: $command)
+            .environment(\.layoutDirection, .leftToRight)
+            .background(Color(red: 0.018, green: 0.027, blue: 0.045))
+            HStack(spacing: 9) {
+                Text("$").font(.system(size: 15, weight: .bold, design: .monospaced)).foregroundStyle(Palette.mint)
+                TextField("اكتب أمراً مثل help أو ls", text: $command)
                     .font(.system(size: 13, design: .monospaced))
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .submitLabel(.send).onSubmit(runCommand)
-                Button(action: runCommand) {
+                    .submitLabel(.send).onSubmit(run)
+                Button(action: run) {
                     Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(YTheme.bg).frame(width: 34, height: 34)
-                        .background(YTheme.mint, in: RoundedRectangle(cornerRadius: 10))
-                }
-                .buttonStyle(.plain)
+                        .foregroundStyle(Palette.bg).frame(width: 35, height: 35)
+                        .background(Palette.mint, in: RoundedRectangle(cornerRadius: 11))
+                }.buttonStyle(.plain)
             }
-            .padding(12).background(YTheme.panel)
-            quickCommands
+            .padding(11).background(Palette.panel)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(["help", "pwd", "ls", "whoami", "date", "clear"], id: \.self) { item in
+                        Button(item) { command = item; run() }
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Palette.mint).padding(.horizontal, 11).padding(.vertical, 8)
+                            .background(Palette.mint.opacity(0.09), in: Capsule())
+                    }
+                }.padding(.horizontal, 12).padding(.vertical, 10)
+            }.background(Palette.panel)
         }
-        .padding(.horizontal, 14).padding(.bottom, 12)
+        .padding(.horizontal, 13).padding(.bottom, 10)
     }
 
-    private var quickCommands: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(["help", "pwd", "ls", "whoami", "date", "clear"], id: \.self) { item in
-                    Button(item) { command = item; runCommand() }
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(YTheme.mint)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(YTheme.mint.opacity(0.09), in: Capsule())
+    private var files: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("ملفاتي").font(.system(size: 23, weight: .bold))
+                    Text("مجلد المستندات الخاص بالتطبيق").font(.system(size: 11)).foregroundStyle(Palette.muted)
+                }
+                Spacer()
+                Button {
+                    let url = directory.appendingPathComponent("مجلد جديد", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                    refresh.toggle()
+                } label: {
+                    Image(systemName: "folder.badge.plus").foregroundStyle(Palette.mint)
+                        .frame(width: 40, height: 40).background(Palette.mint.opacity(0.1), in: RoundedRectangle(cornerRadius: 13))
                 }
             }
-            .padding(.top, 12)
+            HStack {
+                Label(directory.lastPathComponent.isEmpty ? "Documents" : directory.lastPathComponent, systemImage: "folder.fill")
+                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.muted)
+                Spacer()
+                Button("المجلد الرئيسي") { directory = root; refresh.toggle() }
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            .padding(12).background(Palette.panel, in: RoundedRectangle(cornerRadius: 13))
+            List {
+                ForEach(items, id: \.path) { url in
+                    Button {
+                        let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                        if isDir { directory = url; refresh.toggle() }
+                        else { tab = .terminal; command = "cat \(url.lastPathComponent)" }
+                    } label: {
+                        HStack(spacing: 11) {
+                            Image(systemName: ((try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false) ? "folder.fill" : "doc.text")
+                                .foregroundStyle(Palette.mint).frame(width: 28)
+                            Text(url.lastPathComponent).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+                            Spacer()
+                            Image(systemName: "chevron.left").font(.system(size: 9)).foregroundStyle(Palette.muted)
+                        }.padding(.vertical, 5)
+                    }
+                    .listRowBackground(Palette.panel)
+                }
+            }
+            .listStyle(.plain).scrollContentBackground(.hidden).id(refresh)
+            .overlay {
+                if items.isEmpty {
+                    ContentUnavailableView("المجلد فارغ", systemImage: "folder", description: Text("أنشئ ملفاً أو مجلداً من الطرفية."))
+                }
+            }
         }
+        .padding(.horizontal, 18).padding(.top, 10)
     }
 
-    private var tools: some View {
+    private var settings: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                sectionTitle("Developer Tools", subtitle: "أدوات مساحة العمل")
-                toolCard("Python Console", detail: "تشغيل أمثلة تعليمية داخل التطبيق", icon: "chevron.left.forwardslash.chevron.right", tag: "قريباً")
-                toolCard("Git Workspace", detail: "إدارة مستودعات ومفاهيم Git", icon: "arrow.triangle.branch", tag: "قريباً")
-                toolCard("Network Inspector", detail: "عرض معلومات اتصال عامة", icon: "point.3.connected.trianglepath.dotted", tag: "قريباً")
-                toolCard("SSH Connections", detail: "ملفات تعريف للخوادم البعيدة", icon: "server.rack", tag: "قريباً")
+            VStack(alignment: .leading, spacing: 14) {
+                Text("الإعدادات").font(.system(size: 24, weight: .bold))
+                setting("اللغة", value: "العربية", icon: "character.bubble")
+                setting("المظهر", value: "داكن", icon: "moon.stars")
+                setting("مكان الحفظ", value: "على هذا الجهاز", icon: "iphone")
+                setting("سجل الأوامر", value: "\(history.count) أمر", icon: "clock.arrow.circlepath")
+                Button(role: .destructive) {
+                    history.removeAll()
+                    UserDefaults.standard.removeObject(forKey: "yousef.history")
+                } label: {
+                    Label("مسح سجل الأوامر", systemImage: "trash")
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(maxWidth: .infinity).padding(14)
+                        .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+                }
+                Text("YOUSEF TERMINAL • 1.1").font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(Palette.muted).frame(maxWidth: .infinity).padding(.top, 20)
             }.padding(20)
         }
     }
 
-    private var settings: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            sectionTitle("الإعدادات", subtitle: "تخصيص YOUSEF TERMINAL")
-            featureRow("المظهر", detail: "داكن احترافي", icon: "moon.stars.fill", status: "نشط")
-            featureRow("الإصدار", detail: "Yousef Terminal 1.0", icon: "info.circle", status: "1.0")
-            featureRow("الأمان", detail: "بيئة أوامر داخلية معزولة", icon: "lock.shield.fill", status: "مفعّل")
-            Spacer()
-            Text("Designed for developers • YOUSEF")
-                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundStyle(YTheme.muted).frame(maxWidth: .infinity)
-        }
-        .padding(20)
-    }
-
-    private var bottomBar: some View {
+    private var tabBar: some View {
         HStack(spacing: 0) {
-            ForEach(AppTab.allCases, id: \.self) { item in
+            ForEach(Tab.allCases, id: \.self) { item in
                 Button { tab = item } label: {
                     VStack(spacing: 5) {
-                        Image(systemName: item.symbol).font(.system(size: 17, weight: .semibold))
+                        Image(systemName: item.icon).font(.system(size: 17, weight: .semibold))
                         Text(item.rawValue).font(.system(size: 9, weight: .semibold))
                     }
-                    .foregroundStyle(tab == item ? YTheme.mint : YTheme.muted)
-                    .frame(maxWidth: .infinity).padding(.vertical, 11)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                    .foregroundStyle(tab == item ? Palette.mint : Palette.muted)
+                    .frame(maxWidth: .infinity).padding(.vertical, 11).contentShape(Rectangle())
+                }.buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 8)
-        .background(YTheme.panel.opacity(0.98))
-        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.06)).frame(height: 1) }
+        .padding(.horizontal, 6).background(Palette.panel)
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.07)).frame(height: 1) }
     }
 
-    private func metric(_ title: String, value: String, icon: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: icon).foregroundStyle(tint).font(.system(size: 15))
-            Text(value).font(.system(size: 19, weight: .bold, design: .rounded)).foregroundStyle(.white)
-            Text(title).font(.system(size: 10, weight: .medium)).foregroundStyle(YTheme.muted)
+    private func stat(_ title: String, _ value: String, _ icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.mint)
+            Text(value).font(.system(size: 19, weight: .bold, design: .rounded))
+            Text(title).font(.system(size: 10)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(13)
-        .background(YTheme.panel, in: RoundedRectangle(cornerRadius: 16))
+        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.06)))
     }
 
-    private func sectionTitle(_ title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-            Text(subtitle).font(.system(size: 11)).foregroundStyle(YTheme.muted)
+    private func section(_ title: String, _ subtitle: String) -> some View {
+        HStack {
+            Text(title).font(.system(size: 16, weight: .bold))
+            Spacer()
+            Text(subtitle).font(.system(size: 10)).foregroundStyle(Palette.muted)
         }
     }
 
-    private func featureRow(_ title: String, detail: String, icon: String, status: String) -> some View {
+    private func actionCard(_ title: String, detail: String, icon: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 13) {
+                Image(systemName: icon).font(.system(size: 20, weight: .bold)).foregroundStyle(tint)
+                    .frame(width: 47, height: 47).background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                    Text(detail).font(.system(size: 11)).foregroundStyle(Palette.muted)
+                }
+                Spacer()
+                Image(systemName: "arrow.up.left").foregroundStyle(Palette.muted)
+            }
+            .padding(14).background(Palette.panel, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.06)))
+        }.buttonStyle(.plain)
+    }
+
+    private func setting(_ title: String, value: String, icon: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(YTheme.mint)
-                .frame(width: 38, height: 38).background(YTheme.mint.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                Text(detail).font(.system(size: 10)).foregroundStyle(YTheme.muted)
-            }
+            Image(systemName: icon).foregroundStyle(Palette.mint).frame(width: 34, height: 34)
+                .background(Palette.mint.opacity(0.1), in: RoundedRectangle(cornerRadius: 11))
+            Text(title).font(.system(size: 13, weight: .semibold))
             Spacer()
-            Text(status).font(.system(size: 9, weight: .bold)).foregroundStyle(YTheme.mint)
-        }
-        .padding(12).background(YTheme.panel, in: RoundedRectangle(cornerRadius: 15))
+            Text(value).font(.system(size: 11)).foregroundStyle(Palette.muted)
+        }.padding(13).background(Palette.panel, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func toolCard(_ title: String, detail: String, icon: String, tag: String) -> some View {
-        HStack(spacing: 13) {
-            Image(systemName: icon).font(.system(size: 19)).foregroundStyle(YTheme.mint)
-                .frame(width: 46, height: 46).background(YTheme.mint.opacity(0.10), in: RoundedRectangle(cornerRadius: 13))
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                Text(detail).font(.system(size: 11)).foregroundStyle(YTheme.muted)
-            }
-            Spacer()
-            Text(tag).font(.system(size: 9, weight: .bold)).foregroundStyle(YTheme.blue)
-        }
-        .padding(14).background(YTheme.panel, in: RoundedRectangle(cornerRadius: 17))
+    private func safeURL(_ name: String) -> URL? {
+        let url = directory.appendingPathComponent(name).standardizedFileURL
+        let base = root.standardizedFileURL.path
+        guard url.path == base || url.path.hasPrefix(base + "/") else { return nil }
+        return url
     }
 
-    private func runCommand() {
+    private func run() {
         let raw = command.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty else { return }
         history.append(raw)
-        output.append("$ " + raw)
-        let parts = raw.split(separator: " ", maxSplits: 1).map(String.init)
-        let result: String
+        if history.count > 150 { history.removeFirst(history.count - 150) }
+        UserDefaults.standard.set(history, forKey: "yousef.history")
+        output.append("$ \(raw)")
+        let parts = raw.split(separator: " ", maxSplits: 2).map(String.init)
+        var result = ""
         switch parts.first ?? "" {
         case "help":
-            result = "Available: help, clear, pwd, ls, whoami, date, uname, echo, history"
-        case "pwd":
-            result = "/app/Documents"
+            result = """
+            الأوامر المتاحة:
+              help                 المساعدة
+              pwd                  المسار الحالي
+              ls                   عرض الملفات
+              mkdir <name>         إنشاء مجلد
+              touch <file>         إنشاء ملف
+              cat <file>           قراءة ملف نصي
+              write <file> <text>  كتابة نص في ملف
+              whoami               اسم المستخدم
+              date                 التاريخ والوقت
+              history              سجل الأوامر
+              clear                مسح الشاشة
+            """
+        case "pwd": result = directory.path
         case "ls":
-            result = "Documents/   Projects/   Downloads/   README.txt"
-        case "whoami":
-            result = "yousef"
-        case "date":
-            result = Date.now.formatted(date: .complete, time: .standard)
-        case "uname":
-            result = "Darwin iOS • sandboxed application environment"
-        case "echo":
-            result = parts.count > 1 ? parts[1] : ""
-        case "history":
-            result = history.enumerated().map { "\($0.offset + 1)  \($0.element)" }.joined(separator: "\n")
-        case "clear":
-            output = []
-            command = ""
-            return
-        default:
-            result = "! Command not found in the built-in console. Type 'help'."
+            result = items.isEmpty ? "المجلد فارغ" : items.map { url in
+                let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                return (isDir ? "📁 " : "📄 ") + url.lastPathComponent
+            }.joined(separator: "\n")
+        case "mkdir", "touch":
+            guard parts.count >= 2, let url = safeURL(parts[1]) else { result = "خطأ: حدد اسماً صالحاً داخل مساحة التطبيق."; break }
+            do {
+                if parts[0] == "mkdir" { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
+                else if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: Data()) }
+                result = "تم إنشاء: \(parts[1])"
+                refresh.toggle()
+            } catch { result = "خطأ: \(error.localizedDescription)" }
+        case "cat":
+            guard parts.count >= 2, let url = safeURL(parts[1]) else { result = "خطأ: حدد ملفاً صالحاً."; break }
+            do { result = try String(contentsOf: url, encoding: .utf8) }
+            catch { result = "خطأ: الملف غير موجود أو ليس نصياً." }
+        case "write":
+            guard parts.count == 3, let url = safeURL(parts[1]) else { result = "خطأ: write filename text"; break }
+            do {
+                try parts[2].write(to: url, atomically: true, encoding: .utf8)
+                result = "تم حفظ الملف محلياً."
+                refresh.toggle()
+            } catch { result = "خطأ: \(error.localizedDescription)" }
+        case "whoami": result = "yousef"
+        case "date": result = Date.now.formatted(date: .complete, time: .standard)
+        case "history": result = history.enumerated().map { "\($0.offset + 1)  \($0.element)" }.joined(separator: "\n")
+        case "clear": output.removeAll(); command = ""; return
+        default: result = "خطأ: الأمر غير مدعوم. اكتب help."
         }
         output.append(contentsOf: result.components(separatedBy: "\n"))
         output.append("")
