@@ -1,5 +1,6 @@
 import SwiftUI
 import UserNotifications
+import UIKit
 
 private struct GitHubRelease: Decodable {
     struct Asset: Decodable {
