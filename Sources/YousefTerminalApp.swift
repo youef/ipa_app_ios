@@ -93,6 +93,7 @@ struct TerminalRootView: View {
                     Text("مساحة عملك،").font(.system(size: 29, weight: .bold, design: .rounded))
                     Text("أدواتك وملفاتك في مكان واحد.").font(.system(size: 15)).foregroundStyle(Palette.muted)
                 }
+                UpdateCenterView()
                 HStack(spacing: 10) {
                     stat("الأوامر", "\(history.count)", "command")
                     stat("العناصر", "\(items.count)", "folder")
