@@ -1,0 +1,53 @@
+{
+  "world": "YousefAdventure",
+  "region": "Northern Saudi Arabia — Arar inspired",
+  "coordinateSystem": "SceneKit right-handed; +Y up; player forward is -Z",
+  "units": "meters",
+  "bounds": {
+    "min": {
+      "x": -52,
+      "y": -1.55,
+      "z": -52
+    },
+    "max": {
+      "x": 52,
+      "y": 8.5,
+      "z": 52
+    }
+  },
+  "spawn": {
+    "name": "PLAYER_SPAWN",
+    "position": {
+      "x": 0,
+      "y": "terrainHeight(0,5)+0.04",
+      "z": 5
+    }
+  },
+  "terrain": {
+    "node": "TERRAIN_ROOT",
+    "surface": "COL_GROUND",
+    "resolution": 150,
+    "extentMeters": 104,
+    "features": [
+      "rolling sandy plains",
+      "gravel fields",
+      "shallow wadis",
+      "low rocky rises",
+      "sparse seasonal green patches",
+      "distant natural ridges"
+    ],
+    "excluded": [
+      "buildings",
+      "roads",
+      "vehicles",
+      "street furniture",
+      "urban props"
+    ]
+  },
+  "collision": {
+    "ground": "COL_GROUND",
+    "type": "static terrain surface; use generated height(x,z) for player grounding",
+    "fallback": "TERRAIN_FALLBACK",
+    "recommended": "Use the mesh as a static concave SceneKit physics shape only if physics-based movement is added; current joystick movement grounds the player against the same height function."
+  }
+}
