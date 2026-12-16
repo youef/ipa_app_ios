@@ -1,5 +1,6 @@
 import SwiftUI
 import SceneKit
+import UIKit
 
 @main
 struct YousefAdventureApp: App {
@@ -141,7 +142,7 @@ final class AdventureGame: ObservableObject {
             scene.rootNode.addChildNode(node)
         }
 
-        for z: Float in stride(from: 5, through: -15, by: -3) {
+        for z in stride(from: Float(5), through: Float(-15), by: Float(-3)) {
             for x: Float in [-3.1, 3.1] {
                 let trunk = SCNCylinder(radius: 0.12, height: 1.1)
                 trunk.firstMaterial?.diffuse.contents = UIColor(red: 0.35, green: 0.20, blue: 0.12, alpha: 1)
@@ -157,7 +158,7 @@ final class AdventureGame: ObservableObject {
         }
 
         addRobot()
-        for (index, x): (Int, Float) in [-1.35, 0, 1.35].enumerated() {
+        for (index, x) in [Float(-1.35), 0, 1.35].enumerated() {
             let coin = SCNCylinder(radius: 0.28, height: 0.09)
             coin.firstMaterial?.diffuse.contents = UIColor.systemYellow
             coin.firstMaterial?.metalness.contents = 0.8
@@ -225,7 +226,7 @@ final class AdventureGame: ObservableObject {
 
     func move(to x: Float) {
         guard let player = scene.rootNode.childNode(withName: "yousef-player", recursively: true) else { return }
-        player.runAction(.moveTo(x: CGFloat(x), duration: 0.18))
+        player.runAction(.moveTo(SCNVector3(x, player.position.y, player.position.z), duration: 0.18))
     }
 
     func jump() {
