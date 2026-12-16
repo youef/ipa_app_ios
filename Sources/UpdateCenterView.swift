@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 import UIKit
 
-private struct GitHubRelease: Decodable {
+struct GitHubRelease: Decodable {
     struct Asset: Decodable {
         let name: String
         let browser_download_url: URL
