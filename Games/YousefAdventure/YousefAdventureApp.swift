@@ -28,7 +28,7 @@ struct AdventureHomeView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("مغامرات يوسف").font(.system(size: 24, weight: .black, design: .rounded))
-                            Text("استكشف الحي • تحرك بحرية").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.65))
+                            Text("استكشف الطبيعة • تحرك بحرية").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.65))
                         }
                         Spacer()
                         Button { showCustomization = true } label: {
@@ -66,8 +66,8 @@ struct AdventureHomeView: View {
                             if !started {
                                 VStack(spacing: 10) {
                                     Text("🏡").font(.system(size: 43))
-                                    Text("أهلاً بك في حي يوسف").font(.system(size: 20, weight: .heavy))
-                                    Text("تجوّل بين البيوت واكتشف المكان").font(.system(size: 12)).foregroundStyle(.white.opacity(0.72))
+                                    Text("أهلاً بك في براري عرعر").font(.system(size: 20, weight: .heavy))
+                                    Text("استكشف السهول والتلال والأودية").font(.system(size: 12)).foregroundStyle(.white.opacity(0.72))
                                     Button("ابدأ الاستكشاف") { started = true }
                                         .font(.system(size: 14, weight: .bold))
                                         .foregroundStyle(.black).padding(.horizontal, 24).padding(.vertical, 12)
@@ -198,7 +198,7 @@ final class AdventureGame: ObservableObject {
     private func buildWorld() {
         let camera = SCNCamera()
         camera.fieldOfView = 62
-        camera.zFar = 100
+        camera.zFar = 180
         cameraNode.camera = camera
         cameraNode.position = SCNVector3(0, 6.3, 9.5)
         cameraNode.constraints = [SCNLookAtConstraint(target: player)]
@@ -207,65 +207,19 @@ final class AdventureGame: ObservableObject {
         let sun = SCNNode()
         sun.light = SCNLight()
         sun.light?.type = .directional
-        sun.light?.intensity = 1150
-        sun.eulerAngles = SCNVector3(-Float.pi / 3, Float.pi / 4, 0)
+        sun.light?.intensity = 1250
+        sun.eulerAngles = SCNVector3(-Float.pi / 3.2, Float.pi / 4, 0)
         scene.rootNode.addChildNode(sun)
 
         let ambient = SCNNode()
         ambient.light = SCNLight()
         ambient.light?.type = .ambient
-        ambient.light?.intensity = 380
+        ambient.light?.intensity = 430
         scene.rootNode.addChildNode(ambient)
 
-        let ground = SCNFloor()
-        ground.reflectivity = 0
-        ground.firstMaterial = material(UIColor(red: 0.34, green: 0.55, blue: 0.36, alpha: 1))
-        let grass = SCNNode(geometry: ground)
-        grass.position.y = -0.08
-        scene.rootNode.addChildNode(grass)
-
-        // A walkable neighborhood with intersecting roads and sidewalks.
-        box("main-road", SCNVector3(5.2, 0.10, 42), SCNVector3(0, 0, 0), UIColor(red: 0.22, green: 0.25, blue: 0.28, alpha: 1), chamfer: 0.04)
-        box("cross-road", SCNVector3(42, 0.11, 5.2), SCNVector3(0, 0.01, -1), UIColor(red: 0.22, green: 0.25, blue: 0.28, alpha: 1), chamfer: 0.04)
-        box("walk-left", SCNVector3(1.1, 0.13, 42), SCNVector3(-3.05, 0.02, 0), UIColor(red: 0.72, green: 0.68, blue: 0.57, alpha: 1))
-        box("walk-right", SCNVector3(1.1, 0.13, 42), SCNVector3(3.05, 0.02, 0), UIColor(red: 0.72, green: 0.68, blue: 0.57, alpha: 1))
-        box("walk-top", SCNVector3(42, 0.13, 1.1), SCNVector3(0, 0.02, -4.05), UIColor(red: 0.72, green: 0.68, blue: 0.57, alpha: 1))
-        box("walk-bottom", SCNVector3(42, 0.13, 1.1), SCNVector3(0, 0.02, 2.05), UIColor(red: 0.72, green: 0.68, blue: 0.57, alpha: 1))
-
-        for z in stride(from: Float(-18), through: Float(18), by: Float(3)) {
-            box("road-dash", SCNVector3(0.10, 0.02, 1.35), SCNVector3(0, 0.07, z), UIColor.white.withAlphaComponent(0.82))
-        }
-
-        // Colorful low-poly houses on both sides of the streets.
-        let houseColors: [UIColor] = [
-            UIColor(red: 0.91, green: 0.70, blue: 0.48, alpha: 1),
-            UIColor(red: 0.83, green: 0.84, blue: 0.73, alpha: 1),
-            UIColor(red: 0.82, green: 0.58, blue: 0.49, alpha: 1),
-            UIColor(red: 0.70, green: 0.78, blue: 0.75, alpha: 1)
-        ]
-        for i in 0..<5 {
-            let z = Float(-16 + i * 7)
-            makeHouse(x: -7.2, z: z, tint: houseColors[i % houseColors.count], rotation: 0)
-            makeHouse(x: 7.2, z: z - 2, tint: houseColors[(i + 1) % houseColors.count], rotation: 0)
-        }
-        for i in 0..<3 {
-            let x = Float(-15 + i * 7)
-            makeHouse(x: x, z: -10, tint: houseColors[(i + 2) % houseColors.count], rotation: .pi / 2)
-            makeHouse(x: x + 3, z: 10, tint: houseColors[i % houseColors.count], rotation: .pi / 2)
-        }
-
-        for z in stride(from: Float(-17), through: Float(17), by: Float(6)) {
-            makeLamp(x: -3.8, z: z)
-            makeLamp(x: 3.8, z: z + 2)
-            makeTree(x: -5.0, z: z + 1)
-            makeTree(x: 5.0, z: z - 1)
-        }
-
-        makeFountain()
-        makeBench(x: -4.8, z: -2)
-        makeBench(x: 4.8, z: -2)
+        ArarTerrainBuilder.addTerrain(to: scene.rootNode)
         makePlayer()
-        makeCoins()
+        player.position = SCNVector3(0, ArarTerrainBuilder.height(x: 0, z: 5) + 0.04, 5)
         updateCamera()
     }
 
@@ -387,7 +341,7 @@ final class AdventureGame: ObservableObject {
 
     private func makePlayer() {
         player.name = "yousef-player"
-        player.position = SCNVector3(0, 0, 5)
+        player.position = SCNVector3(0, ArarTerrainBuilder.height(x: 0, z: 5) + 0.04, 5)
         scene.rootNode.addChildNode(player)
 
         // Procedural humanoid rig: torso, head, shoulder pivots, hip pivots and articulated knees.
@@ -516,9 +470,10 @@ final class AdventureGame: ObservableObject {
         let speed: Float = sprint ? 8.2 : 4.3
         let dx = horizontal / max(1, magnitude) * speed * delta
         let dz = -forward / max(1, magnitude) * speed * delta
-        let nextX = max(-17, min(17, player.position.x + dx))
-        let nextZ = max(-18, min(18, player.position.z + dz))
-        player.position = SCNVector3(nextX, player.position.y, nextZ)
+        let nextX = max(-46, min(46, player.position.x + dx))
+        let nextZ = max(-46, min(46, player.position.z + dz))
+        let floorY = ArarTerrainBuilder.height(x: nextX, z: nextZ)
+        player.position = SCNVector3(nextX, floorY + (isJumping ? player.position.y - ArarTerrainBuilder.height(x: player.position.x, z: player.position.z) : 0.04), nextZ)
         player.eulerAngles.y = atan2(dx, -dz)
         animateWalk()
         updateCamera()
