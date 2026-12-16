@@ -125,6 +125,11 @@ struct AdventureHomeView: View {
             }
             .environment(\.layoutDirection, .rightToLeft)
         }
+        .sheet(isPresented: $showCustomization) {
+            CharacterCustomizationView(game: game)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
     }
 
     private var joystickPad: some View {
@@ -467,7 +472,7 @@ final class AdventureGame: ObservableObject {
 
             let hip = SCNNode()
             hip.name = side < 0 ? "left-leg-pivot" : "right-leg-pivot"
-            hip.position = SCNVector3(side * 0.19, 0.66, 0)
+            hip.position = SCNVector3(side * 0.19, 0.78, 0)
             player.addChildNode(hip)
             capsule("pants-mesh", radius: 0.14, height: 0.62, color: pants, at: SCNVector3(0, -0.29, 0), under: hip)
             let knee = SCNNode()
@@ -479,7 +484,7 @@ final class AdventureGame: ObservableObject {
             shoe.materials = [material(UIColor(red: 0.84, green: 0.83, blue: 0.77, alpha: 1))]
             let shoeNode = SCNNode(geometry: shoe)
             shoeNode.name = "shoe-mesh"
-            shoeNode.position = SCNVector3(0, -0.45, 0.10)
+            shoeNode.position = SCNVector3(0, -0.14, 0.10)
             knee.addChildNode(shoeNode)
         }
     }
@@ -582,7 +587,13 @@ final class AdventureGame: ObservableObject {
     }
 
     private func updateCamera() {
-        cameraNode.position = SCNVector3(player.position.x, player.position.y + 6.1, player.position.z + 9.0)
+        let yaw = player.eulerAngles.y
+        let followDistance: Float = 9.0
+        cameraNode.position = SCNVector3(
+            player.position.x - sin(yaw) * followDistance,
+            player.position.y + 6.1,
+            player.position.z + cos(yaw) * followDistance
+        )
     }
 }
 
