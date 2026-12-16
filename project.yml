@@ -26,3 +26,20 @@ targets:
         CODE_SIGNING_ALLOWED: NO
     scheme:
       gatherCoverageData: false
+  YousefAdventure:
+    type: application
+    platform: iOS
+    sources:
+      - path: Games/YousefAdventure
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.youef.yousef-adventure
+        PRODUCT_NAME: YousefAdventure
+        INFOPLIST_KEY_CFBundleDisplayName: "مغامرات يوسف"
+        INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.games"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        CODE_SIGNING_ALLOWED: NO
+    scheme:
+      gatherCoverageData: false

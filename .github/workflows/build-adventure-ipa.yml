@@ -1,0 +1,69 @@
+name: Build Yousef Adventure IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Games/YousefAdventure/**"
+      - "project.yml"
+      - ".github/workflows/build-adventure-ipa.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned game
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project YousefTerminal.xcodeproj \
+            -scheme YousefAdventure \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/AdventureDerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/AdventureDerivedData/Build/Products/Release-iphoneos/YousefAdventure.app"
+          test -d "$APP_PATH"
+          mkdir -p build/adventure-ipa/Payload
+          cp -R "$APP_PATH" build/adventure-ipa/Payload/
+          cd build/adventure-ipa
+          /usr/bin/zip -qry ../../YousefAdventure-unsigned.ipa Payload
+          cd ../..
+          shasum -a 256 YousefAdventure-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YousefAdventure-unsigned-ipa
+          path: YousefAdventure-unsigned.ipa
+          retention-days: 14
+
+      - name: Publish game to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: yousef-adventure-build-${{ github.run_number }}
+          name: مغامرات يوسف - build ${{ github.run_number }}
+          prerelease: true
+          files: YousefAdventure-unsigned.ipa

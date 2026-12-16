@@ -49,7 +49,11 @@ final class ReleaseUpdateModel: ObservableObject {
                 throw URLError(.badServerResponse)
             }
             let releases = try JSONDecoder().decode([GitHubRelease].self, from: data)
-            guard let newest = releases.first(where: { !$0.draft && $0.assets.contains(where: { $0.name.lowercased().hasSuffix(".ipa") }) }) else {
+            guard let newest = releases.first(where: {
+                !$0.draft &&
+                $0.tag_name.hasPrefix("yousef-terminal-build-") &&
+                $0.assets.contains(where: { $0.name.lowercased().hasSuffix(".ipa") })
+            }) else {
                 release = nil
                 status = "لا يوجد إصدار IPA منشور حتى الآن."
                 return
