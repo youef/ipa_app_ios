@@ -226,7 +226,7 @@ final class AdventureGame: ObservableObject {
 
     func move(to x: Float) {
         guard let player = scene.rootNode.childNode(withName: "yousef-player", recursively: true) else { return }
-        player.runAction(.moveTo(SCNVector3(x, player.position.y, player.position.z), duration: 0.18))
+        player.runAction(.move(to: SCNVector3(x, player.position.y, player.position.z), duration: 0.18))
     }
 
     func jump() {
