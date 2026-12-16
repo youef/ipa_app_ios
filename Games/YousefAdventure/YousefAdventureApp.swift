@@ -15,7 +15,6 @@ struct YousefAdventureApp: App {
 struct AdventureHomeView: View {
     @State private var game = AdventureGame()
     @State private var started = false
-    @State private var score = 0
     @State private var joystick = CGSize.zero
     @State private var isRunning = false
     @State private var showCustomization = false
@@ -37,8 +36,8 @@ struct AdventureHomeView: View {
                                 .padding(11).background(.white.opacity(0.10), in: Circle())
                         }
                         VStack(spacing: 1) {
-                            Text("العملات").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.6))
-                            Text("\(score)").font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(.yellow)
+                            Text("استكشاف").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.6))
+                            Text("3D").font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(.yellow)
                         }.padding(.horizontal, 15).padding(.vertical, 7).background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 15))
                     }.padding(.horizontal, 18).padding(.top, 8)
 
@@ -185,16 +184,6 @@ final class AdventureGame: ObservableObject {
         return m
     }
 
-    private func box(_ name: String, _ size: SCNVector3, _ position: SCNVector3, _ color: UIColor, chamfer: CGFloat = 0) -> SCNNode {
-        let g = SCNBox(width: CGFloat(size.x), height: CGFloat(size.y), length: CGFloat(size.z), chamferRadius: chamfer)
-        g.materials = [material(color)]
-        let n = SCNNode(geometry: g)
-        n.name = name
-        n.position = position
-        scene.rootNode.addChildNode(n)
-        return n
-    }
-
     private func buildWorld() {
         let camera = SCNCamera()
         camera.fieldOfView = 62
@@ -221,122 +210,6 @@ final class AdventureGame: ObservableObject {
         makePlayer()
         player.position = SCNVector3(0, ArarTerrainBuilder.height(x: 0, z: 5) + 0.04, 5)
         updateCamera()
-    }
-
-    private func makeHouse(x: Float, z: Float, tint: UIColor, rotation: Float) {
-        let root = SCNNode()
-        root.position = SCNVector3(x, 0, z)
-        root.eulerAngles.y = rotation
-        scene.rootNode.addChildNode(root)
-
-        let wall = SCNBox(width: 3.2, height: 2.45, length: 2.8, chamferRadius: 0.06)
-        wall.materials = [material(tint)]
-        let walls = SCNNode(geometry: wall)
-        walls.position.y = 1.25
-        root.addChildNode(walls)
-
-        let roofColor = UIColor(red: 0.43, green: 0.19, blue: 0.16, alpha: 1)
-        let roofA = SCNBox(width: 1.85, height: 0.16, length: 3.2, chamferRadius: 0.03)
-        roofA.materials = [material(roofColor)]
-        let a = SCNNode(geometry: roofA)
-        a.position = SCNVector3(-0.72, 2.58, 0)
-        a.eulerAngles.z = -0.58
-        root.addChildNode(a)
-        let roofB = SCNBox(width: 1.85, height: 0.16, length: 3.2, chamferRadius: 0.03)
-        roofB.materials = [material(roofColor)]
-        let b = SCNNode(geometry: roofB)
-        b.position = SCNVector3(0.72, 2.58, 0)
-        b.eulerAngles.z = 0.58
-        root.addChildNode(b)
-
-        let door = SCNBox(width: 0.72, height: 1.35, length: 0.09, chamferRadius: 0.04)
-        door.materials = [material(UIColor(red: 0.30, green: 0.18, blue: 0.12, alpha: 1))]
-        let doorNode = SCNNode(geometry: door)
-        doorNode.position = SCNVector3(0, 0.70, 1.445)
-        root.addChildNode(doorNode)
-
-        for wx: Float in [-1.0, 1.0] {
-            let window = SCNBox(width: 0.62, height: 0.62, length: 0.08, chamferRadius: 0.03)
-            window.materials = [material(UIColor(red: 0.38, green: 0.72, blue: 0.84, alpha: 1))]
-            let wn = SCNNode(geometry: window)
-            wn.position = SCNVector3(wx, 1.55, 1.45)
-            root.addChildNode(wn)
-            let frame = SCNBox(width: 0.70, height: 0.07, length: 0.10, chamferRadius: 0)
-            frame.materials = [material(UIColor.white)]
-            let sill = SCNNode(geometry: frame)
-            sill.position = SCNVector3(wx, 1.55, 1.51)
-            root.addChildNode(sill)
-        }
-        let step = SCNBox(width: 1.0, height: 0.16, length: 0.45, chamferRadius: 0.03)
-        step.materials = [material(UIColor.lightGray)]
-        let stepNode = SCNNode(geometry: step)
-        stepNode.position = SCNVector3(0, 0.08, 1.7)
-        root.addChildNode(stepNode)
-    }
-
-    private func makeTree(x: Float, z: Float) {
-        let trunk = SCNCylinder(radius: 0.15, height: 1.25)
-        trunk.materials = [material(UIColor(red: 0.38, green: 0.22, blue: 0.12, alpha: 1))]
-        let t = SCNNode(geometry: trunk)
-        t.position = SCNVector3(x, 0.62, z)
-        scene.rootNode.addChildNode(t)
-        for (y, radius, color): (Float, CGFloat, UIColor) in [
-            (1.45, 0.72, UIColor(red: 0.17, green: 0.52, blue: 0.29, alpha: 1)),
-            (2.05, 0.53, UIColor(red: 0.22, green: 0.62, blue: 0.34, alpha: 1))
-        ] {
-            let crown = SCNSphere(radius: radius)
-            crown.materials = [material(color)]
-            let c = SCNNode(geometry: crown)
-            c.position = SCNVector3(x, y, z)
-            scene.rootNode.addChildNode(c)
-        }
-    }
-
-    private func makeLamp(x: Float, z: Float) {
-        let pole = SCNCylinder(radius: 0.055, height: 3.0)
-        pole.materials = [material(UIColor(white: 0.16, alpha: 1))]
-        let p = SCNNode(geometry: pole)
-        p.position = SCNVector3(x, 1.5, z)
-        scene.rootNode.addChildNode(p)
-        let bulb = SCNSphere(radius: 0.19)
-        bulb.materials = [material(UIColor(red: 1, green: 0.83, blue: 0.42, alpha: 1))]
-        let b = SCNNode(geometry: bulb)
-        b.position = SCNVector3(x, 3.05, z)
-        scene.rootNode.addChildNode(b)
-    }
-
-    private func makeBench(x: Float, z: Float) {
-        let wood = UIColor(red: 0.42, green: 0.24, blue: 0.13, alpha: 1)
-        let seat = SCNBox(width: 1.5, height: 0.13, length: 0.48, chamferRadius: 0.04)
-        seat.materials = [material(wood)]
-        let s = SCNNode(geometry: seat)
-        s.position = SCNVector3(x, 0.55, z)
-        scene.rootNode.addChildNode(s)
-        for dx: Float in [-0.58, 0.58] {
-            let leg = SCNCylinder(radius: 0.055, height: 0.55)
-            leg.materials = [material(UIColor.darkGray)]
-            let l = SCNNode(geometry: leg)
-            l.position = SCNVector3(x + dx, 0.28, z)
-            scene.rootNode.addChildNode(l)
-        }
-    }
-
-    private func makeFountain() {
-        let base = SCNCylinder(radius: 1.45, height: 0.28)
-        base.materials = [material(UIColor(red: 0.65, green: 0.68, blue: 0.66, alpha: 1))]
-        let n = SCNNode(geometry: base)
-        n.position = SCNVector3(11, 0.14, -1)
-        scene.rootNode.addChildNode(n)
-        let water = SCNCylinder(radius: 1.18, height: 0.08)
-        water.materials = [material(UIColor(red: 0.15, green: 0.66, blue: 0.82, alpha: 1), roughness: 0.2)]
-        let w = SCNNode(geometry: water)
-        w.position = SCNVector3(11, 0.31, -1)
-        scene.rootNode.addChildNode(w)
-        let center = SCNCone(topRadius: 0.08, bottomRadius: 0.30, height: 0.85)
-        center.materials = [material(UIColor(red: 0.78, green: 0.80, blue: 0.77, alpha: 1))]
-        let c = SCNNode(geometry: center)
-        c.position = SCNVector3(11, 0.76, -1)
-        scene.rootNode.addChildNode(c)
     }
 
     private func makePlayer() {
@@ -531,13 +404,10 @@ final class AdventureGame: ObservableObject {
 
     func reset() {
         player.removeAllActions()
-        player.position = SCNVector3(0, 0, 5)
+        player.position = SCNVector3(0, ArarTerrainBuilder.height(x: 0, z: 5) + 0.04, 5)
         player.eulerAngles = SCNVector3Zero
         isJumping = false
         lastMove = .distantPast
-        for node in scene.rootNode.childNodes where node.name?.hasPrefix("coin-") == true {
-            node.isHidden = false
-        }
         updateCamera()
     }
 
