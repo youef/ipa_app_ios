@@ -47,7 +47,7 @@ struct AdventureHomeView: View {
                             .overlay(RoundedRectangle(cornerRadius: 25).stroke(.white.opacity(0.13), lineWidth: 1))
                         VStack {
                             HStack {
-                                Label("الحي الصغير", systemImage: "house.fill")
+                                Label("براري عرعر", systemImage: "mountain.2.fill")
                                     .font(.system(size: 11, weight: .bold))
                                     .padding(.horizontal, 11).padding(.vertical, 8)
                                     .background(.black.opacity(0.42), in: Capsule())
@@ -313,24 +313,6 @@ final class AdventureGame: ObservableObject {
             shoeNode.name = "shoe-mesh"
             shoeNode.position = SCNVector3(0, -0.14, 0.10)
             knee.addChildNode(shoeNode)
-        }
-    }
-
-    private func makeCoins() {
-        let places: [SCNVector3] = [
-            SCNVector3(-2.0, 0.85, 0), SCNVector3(2.0, 0.85, -7),
-            SCNVector3(-2.0, 0.85, -12), SCNVector3(0, 0.85, 11),
-            SCNVector3(9, 0.85, 5), SCNVector3(-9, 0.85, 6)
-        ]
-        for (index, position) in places.enumerated() {
-            let coin = SCNCylinder(radius: 0.28, height: 0.10)
-            coin.materials = [material(UIColor.systemYellow, roughness: 0.25)]
-            let node = SCNNode(geometry: coin)
-            node.name = "coin-\(index)"
-            node.position = position
-            node.eulerAngles.x = .pi / 2
-            node.runAction(.repeatForever(.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 1.6)))
-            scene.rootNode.addChildNode(node)
         }
     }
 
