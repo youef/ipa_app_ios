@@ -17,6 +17,8 @@ struct AdventureHomeView: View {
     @State private var started = false
     @State private var score = 0
     @State private var joystick = CGSize.zero
+    @State private var isRunning = false
+    @State private var showCustomization = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -29,6 +31,11 @@ struct AdventureHomeView: View {
                             Text("استكشف الحي • تحرك بحرية").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.65))
                         }
                         Spacer()
+                        Button { showCustomization = true } label: {
+                            Image(systemName: "person.crop.circle.badge.gearshape")
+                                .font(.system(size: 19, weight: .bold))
+                                .padding(11).background(.white.opacity(0.10), in: Circle())
+                        }
                         VStack(spacing: 1) {
                             Text("العملات").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.6))
                             Text("\(score)").font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(.yellow)
@@ -84,9 +91,19 @@ struct AdventureHomeView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.horizontal, 12)
 
-                    HStack(spacing: 18) {
+                    HStack(spacing: 12) {
                         joystickPad
-                        Spacer(minLength: 4)
+                        Spacer(minLength: 2)
+                        Button { isRunning.toggle() } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: "figure.run").font(.system(size: 21, weight: .black))
+                                Text(isRunning ? "إيقاف الركض" : "ركض").font(.system(size: 10, weight: .bold))
+                            }
+                            .foregroundStyle(isRunning ? .black : .white)
+                            .frame(width: 66, height: 66)
+                            .background(isRunning ? Color.yellow : Color.white.opacity(0.12), in: Circle())
+                            .overlay(Circle().stroke(.white.opacity(0.25), lineWidth: 1.5))
+                        }.buttonStyle(.plain)
                         Button {
                             guard started else { return }
                             game.jump()
@@ -130,7 +147,7 @@ struct AdventureHomeView: View {
                     let dx = max(-34, min(34, value.translation.width))
                     let dy = max(-34, min(34, value.translation.height))
                     joystick = CGSize(width: dx, height: dy)
-                    game.walk(horizontal: Float(dx / 34), forward: Float(-dy / 34))
+                    game.walk(horizontal: Float(dx / 34), forward: Float(-dy / 34), sprint: isRunning)
                 }
                 .onEnded { _ in
                     joystick = .zero
@@ -368,69 +385,102 @@ final class AdventureGame: ObservableObject {
         player.position = SCNVector3(0, 0, 5)
         scene.rootNode.addChildNode(player)
 
-        // A friendly little adventurer with a cap, face, jacket, arms and animated legs.
-        let skin = UIColor(red: 0.91, green: 0.68, blue: 0.48, alpha: 1)
-        let shirt = UIColor(red: 0.08, green: 0.48, blue: 0.78, alpha: 1)
-        let body = SCNCapsule(capRadius: 0.34, height: 1.05)
-        body.materials = [material(shirt)]
-        let torso = SCNNode(geometry: body)
-        torso.position.y = 0.98
-        player.addChildNode(torso)
+        // Procedural humanoid rig: torso, head, shoulder pivots, hip pivots and articulated knees.
+        let skin = UIColor(red: 0.72, green: 0.49, blue: 0.34, alpha: 1)
+        let shirt = UIColor(red: 0.12, green: 0.31, blue: 0.48, alpha: 1)
+        let pants = UIColor(red: 0.10, green: 0.14, blue: 0.20, alpha: 1)
+        let hairColor = UIColor(red: 0.075, green: 0.055, blue: 0.045, alpha: 1)
 
-        let head = SCNSphere(radius: 0.37)
-        head.materials = [material(skin)]
-        let face = SCNNode(geometry: head)
-        face.position = SCNVector3(0, 1.78, 0.03)
-        player.addChildNode(face)
+        func capsule(_ name: String, radius: CGFloat, height: CGFloat, color: UIColor, at position: SCNVector3, under parent: SCNNode) -> SCNNode {
+            let geometry = SCNCapsule(capRadius: radius, height: height)
+            geometry.materials = [material(color, roughness: 0.72)]
+            let node = SCNNode(geometry: geometry)
+            node.name = name
+            node.position = position
+            parent.addChildNode(node)
+            return node
+        }
+        func sphere(_ name: String, radius: CGFloat, color: UIColor, at position: SCNVector3, scale: SCNVector3 = SCNVector3(1, 1, 1), under parent: SCNNode) -> SCNNode {
+            let geometry = SCNSphere(radius: radius)
+            geometry.materials = [material(color, roughness: 0.68)]
+            let node = SCNNode(geometry: geometry)
+            node.name = name
+            node.position = position
+            node.scale = scale
+            parent.addChildNode(node)
+            return node
+        }
 
-        let hair = SCNSphere(radius: 0.385)
-        hair.materials = [material(UIColor(red: 0.12, green: 0.09, blue: 0.07, alpha: 1))]
-        let hairNode = SCNNode(geometry: hair)
-        hairNode.scale = SCNVector3(1, 0.43, 1)
-        hairNode.position = SCNVector3(0, 2.02, -0.02)
-        player.addChildNode(hairNode)
+        let torso = capsule("shirt-mesh", radius: 0.34, height: 1.02, color: shirt, at: SCNVector3(0, 1.08, 0), under: player)
+        torso.scale = SCNVector3(1.12, 1.0, 0.72)
+        let collar = SCNCylinder(radius: 0.19, height: 0.09)
+        collar.materials = [material(UIColor(red: 0.82, green: 0.78, blue: 0.68, alpha: 1))]
+        let collarNode = SCNNode(geometry: collar)
+        collarNode.position = SCNVector3(0, 1.59, 0)
+        player.addChildNode(collarNode)
 
-        let cap = SCNCylinder(radius: 0.39, height: 0.12)
-        cap.materials = [material(UIColor(red: 0.93, green: 0.47, blue: 0.12, alpha: 1))]
+        let headRoot = SCNNode()
+        headRoot.name = "head-pivot"
+        headRoot.position = SCNVector3(0, 1.73, 0)
+        player.addChildNode(headRoot)
+        sphere("face-mesh", radius: 0.34, color: skin, at: SCNVector3(0, 0.16, 0.025), under: headRoot)
+        sphere("hair-mesh", radius: 0.355, color: hairColor, at: SCNVector3(0, 0.34, -0.045), scale: SCNVector3(1.0, 0.50, 1.0), under: headRoot)
+        sphere("ear-left", radius: 0.075, color: skin, at: SCNVector3(-0.33, 0.14, 0), under: headRoot)
+        sphere("ear-right", radius: 0.075, color: skin, at: SCNVector3(0.33, 0.14, 0), under: headRoot)
+        sphere("nose", radius: 0.065, color: skin, at: SCNVector3(0, 0.12, 0.345), scale: SCNVector3(0.72, 0.82, 0.75), under: headRoot)
+        for x: Float in [-0.125, 0.125] {
+            sphere("eye", radius: 0.035, color: UIColor(white: 0.07, alpha: 1), at: SCNVector3(x, 0.19, 0.335), under: headRoot)
+            let brow = SCNBox(width: 0.105, height: 0.025, length: 0.025, chamferRadius: 0.01)
+            brow.materials = [material(hairColor)]
+            let browNode = SCNNode(geometry: brow)
+            browNode.position = SCNVector3(x, 0.255, 0.33)
+            headRoot.addChildNode(browNode)
+        }
+
+        let cap = SCNSphere(radius: 0.37)
+        cap.materials = [material(UIColor(red: 0.16, green: 0.34, blue: 0.52, alpha: 1))]
         let capNode = SCNNode(geometry: cap)
-        capNode.position.y = 2.12
-        player.addChildNode(capNode)
-        let brim = SCNBox(width: 0.54, height: 0.045, length: 0.27, chamferRadius: 0.05)
-        brim.materials = [material(UIColor(red: 0.93, green: 0.47, blue: 0.12, alpha: 1))]
-        let brimNode = SCNNode(geometry: brim)
-        brimNode.position = SCNVector3(0, 2.08, 0.28)
-        player.addChildNode(brimNode)
+        capNode.name = "cap-mesh"
+        capNode.scale = SCNVector3(1, 0.35, 1)
+        capNode.position = SCNVector3(0, 0.40, -0.025)
+        headRoot.addChildNode(capNode)
 
-        for x: Float in [-0.13, 0.13] {
-            let eye = SCNSphere(radius: 0.045)
-            eye.materials = [material(.black)]
-            let e = SCNNode(geometry: eye)
-            e.position = SCNVector3(x, 1.82, 0.365)
-            player.addChildNode(e)
-        }
+        // Backpack adds a recognizable silhouette and is independently customizable.
+        let pack = SCNBox(width: 0.48, height: 0.62, length: 0.22, chamferRadius: 0.10)
+        pack.materials = [material(UIColor(red: 0.22, green: 0.25, blue: 0.20, alpha: 1))]
+        let backpack = SCNNode(geometry: pack)
+        backpack.name = "backpack-mesh"
+        backpack.position = SCNVector3(0, 1.13, -0.34)
+        player.addChildNode(backpack)
 
-        for x: Float in [-0.42, 0.42] {
-            let arm = SCNCapsule(capRadius: 0.105, height: 0.68)
-            arm.materials = [material(shirt)]
-            let a = SCNNode(geometry: arm)
-            a.position = SCNVector3(x, 1.0, 0)
-            a.eulerAngles.z = x < 0 ? -0.18 : 0.18
-            a.name = x < 0 ? "left-arm" : "right-arm"
-            player.addChildNode(a)
-        }
+        for side: Float in [-1, 1] {
+            let shoulder = SCNNode()
+            shoulder.name = side < 0 ? "left-arm-pivot" : "right-arm-pivot"
+            shoulder.position = SCNVector3(side * 0.40, 1.48, 0)
+            player.addChildNode(shoulder)
+            capsule("sleeve", radius: 0.115, height: 0.55, color: shirt, at: SCNVector3(0, -0.27, 0), under: shoulder)
+            let elbow = SCNNode()
+            elbow.position = SCNVector3(0, -0.53, 0)
+            shoulder.addChildNode(elbow)
+            capsule("forearm", radius: 0.085, height: 0.43, color: skin, at: SCNVector3(0, -0.20, 0), under: elbow)
+            sphere("hand", radius: 0.095, color: skin, at: SCNVector3(0, -0.44, 0.015), under: elbow)
 
-        for x: Float in [-0.19, 0.19] {
-            let leg = SCNCapsule(capRadius: 0.13, height: 0.70)
-            leg.materials = [material(UIColor(red: 0.12, green: 0.18, blue: 0.28, alpha: 1))]
-            let l = SCNNode(geometry: leg)
-            l.position = SCNVector3(x, 0.35, 0)
-            l.name = x < 0 ? "left-leg" : "right-leg"
-            player.addChildNode(l)
-            let shoe = SCNBox(width: 0.28, height: 0.13, length: 0.42, chamferRadius: 0.07)
-            shoe.materials = [material(UIColor.white)]
-            let sh = SCNNode(geometry: shoe)
-            sh.position = SCNVector3(x, 0.07, 0.10)
-            player.addChildNode(sh)
+            let hip = SCNNode()
+            hip.name = side < 0 ? "left-leg-pivot" : "right-leg-pivot"
+            hip.position = SCNVector3(side * 0.19, 0.66, 0)
+            player.addChildNode(hip)
+            capsule("pants-mesh", radius: 0.14, height: 0.62, color: pants, at: SCNVector3(0, -0.29, 0), under: hip)
+            let knee = SCNNode()
+            knee.name = side < 0 ? "left-knee-pivot" : "right-knee-pivot"
+            knee.position = SCNVector3(0, -0.57, 0)
+            hip.addChildNode(knee)
+            capsule("lower-leg", radius: 0.105, height: 0.48, color: pants, at: SCNVector3(0, -0.22, 0), under: knee)
+            let shoe = SCNBox(width: 0.27, height: 0.14, length: 0.40, chamferRadius: 0.06)
+            shoe.materials = [material(UIColor(red: 0.84, green: 0.83, blue: 0.77, alpha: 1))]
+            let shoeNode = SCNNode(geometry: shoe)
+            shoeNode.name = "shoe-mesh"
+            shoeNode.position = SCNVector3(0, -0.45, 0.10)
+            knee.addChildNode(shoeNode)
         }
     }
 
@@ -452,13 +502,13 @@ final class AdventureGame: ObservableObject {
         }
     }
 
-    func walk(horizontal: Float, forward: Float) {
+    func walk(horizontal: Float, forward: Float, sprint: Bool = false) {
         let magnitude = sqrt(horizontal * horizontal + forward * forward)
         guard magnitude > 0.12 else { return }
         let now = Date()
         let delta = min(Float(now.timeIntervalSince(lastMove)), 0.06)
         lastMove = now
-        let speed: Float = 5.2
+        let speed: Float = sprint ? 8.2 : 4.3
         let dx = horizontal / max(1, magnitude) * speed * delta
         let dz = -forward / max(1, magnitude) * speed * delta
         let nextX = max(-17, min(17, player.position.x + dx))
@@ -471,31 +521,52 @@ final class AdventureGame: ObservableObject {
 
     private func animateWalk() {
         let t = Float(CACurrentMediaTime())
-        if let left = player.childNode(withName: "left-leg", recursively: false),
-           let right = player.childNode(withName: "right-leg", recursively: false),
-           let leftArm = player.childNode(withName: "left-arm", recursively: false),
-           let rightArm = player.childNode(withName: "right-arm", recursively: false) {
-            left.eulerAngles.x = sin(t * 11) * 0.48
-            right.eulerAngles.x = -sin(t * 11) * 0.48
-            leftArm.eulerAngles.x = -sin(t * 11) * 0.30
-            rightArm.eulerAngles.x = sin(t * 11) * 0.30
-        }
+        let swing = sin(t * 10.5) * 0.62
+        player.childNode(withName: "left-leg-pivot", recursively: false)?.eulerAngles.x = swing
+        player.childNode(withName: "right-leg-pivot", recursively: false)?.eulerAngles.x = -swing
+        player.childNode(withName: "left-arm-pivot", recursively: false)?.eulerAngles.x = -swing * 0.58
+        player.childNode(withName: "right-arm-pivot", recursively: false)?.eulerAngles.x = swing * 0.58
+        player.childNode(withName: "head-pivot", recursively: false)?.eulerAngles.x = sin(t * 10.5 * 2) * 0.018
     }
 
     func stopWalking() {
-        for name in ["left-leg", "right-leg", "left-arm", "right-arm"] {
-            player.childNode(withName: name, recursively: false)?.runAction(.rotateTo(x: 0, y: 0, z: 0, duration: 0.12))
+        for name in ["left-leg-pivot", "right-leg-pivot", "left-arm-pivot", "right-arm-pivot", "head-pivot"] {
+            player.childNode(withName: name, recursively: false)?.runAction(.rotateTo(x: 0, y: 0, z: 0, duration: 0.16))
         }
+    }
+
+    func applyCustomization(outfit: Int, capEnabled: Bool, backpackEnabled: Bool) {
+        let palettes: [(UIColor, UIColor)] = [
+            (UIColor(red: 0.12, green: 0.31, blue: 0.48, alpha: 1), UIColor(red: 0.10, green: 0.14, blue: 0.20, alpha: 1)),
+            (UIColor(red: 0.35, green: 0.39, blue: 0.22, alpha: 1), UIColor(red: 0.20, green: 0.22, blue: 0.17, alpha: 1)),
+            (UIColor(red: 0.48, green: 0.18, blue: 0.16, alpha: 1), UIColor(red: 0.18, green: 0.16, blue: 0.18, alpha: 1)),
+            (UIColor(red: 0.22, green: 0.24, blue: 0.31, alpha: 1), UIColor(red: 0.12, green: 0.13, blue: 0.18, alpha: 1))
+        ]
+        let palette = palettes[max(0, min(palettes.count - 1, outfit))]
+        player.enumerateChildNodes { node, _ in
+            if node.name == "shirt-mesh" || node.name == "sleeve" {
+                node.geometry?.firstMaterial?.diffuse.contents = palette.0
+            } else if node.name == "pants-mesh" || node.name == "lower-leg" {
+                node.geometry?.firstMaterial?.diffuse.contents = palette.1
+            }
+        }
+        player.childNode(withName: "cap-mesh", recursively: true)?.isHidden = !capEnabled
+        player.childNode(withName: "backpack-mesh", recursively: true)?.isHidden = !backpackEnabled
     }
 
     func jump() {
         guard !isJumping else { return }
         isJumping = true
+        player.childNode(withName: "left-arm-pivot", recursively: false)?.runAction(.rotateTo(x: -1.0, y: 0, z: 0, duration: 0.12))
+        player.childNode(withName: "right-arm-pivot", recursively: false)?.runAction(.rotateTo(x: -1.0, y: 0, z: 0, duration: 0.12))
         let up = SCNAction.moveBy(x: 0, y: 1.15, z: 0, duration: 0.24)
         up.timingMode = .easeOut
         let down = SCNAction.moveBy(x: 0, y: -1.15, z: 0, duration: 0.28)
         down.timingMode = .easeIn
-        player.runAction(.sequence([up, down, .run { [weak self] _ in self?.isJumping = false }]), forKey: "jump")
+        player.runAction(.sequence([up, down, .run { [weak self] _ in
+            self?.isJumping = false
+            self?.stopWalking()
+        }]), forKey: "jump")
     }
 
     func reset() {
@@ -512,6 +583,71 @@ final class AdventureGame: ObservableObject {
 
     private func updateCamera() {
         cameraNode.position = SCNVector3(player.position.x, player.position.y + 6.1, player.position.z + 9.0)
+    }
+}
+
+
+struct CharacterCustomizationView: View {
+    let game: AdventureGame
+    @Environment(\.dismiss) private var dismiss
+    @State private var outfit = 0
+    @State private var capEnabled = true
+    @State private var backpackEnabled = true
+
+    private let outfits: [(String, Color)] = [
+        ("أزرق مغامر", Color(red: 0.12, green: 0.31, blue: 0.48)),
+        ("زي استكشاف", Color(red: 0.35, green: 0.39, blue: 0.22)),
+        ("أحمر", Color(red: 0.48, green: 0.18, blue: 0.16)),
+        ("داكن", Color(red: 0.22, green: 0.24, blue: 0.31))
+    ]
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("اختر مظهر يوسف").font(.system(size: 22, weight: .black))
+                Text("تغييرات مباشرة على الشخصية داخل العالم ثلاثي الأبعاد")
+                    .font(.system(size: 13)).foregroundStyle(.secondary)
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    ForEach(outfits.indices, id: \.self) { index in
+                        Button {
+                            outfit = index
+                            apply()
+                        } label: {
+                            HStack(spacing: 10) {
+                                Circle().fill(outfits[index].1).frame(width: 27, height: 27)
+                                Text(outfits[index].0).font(.system(size: 13, weight: .bold))
+                                Spacer()
+                                if outfit == index { Image(systemName: "checkmark.circle.fill") }
+                            }
+                            .foregroundStyle(.primary)
+                            .padding(12)
+                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(outfit == index ? Color.blue : Color.clear, lineWidth: 2))
+                        }.buttonStyle(.plain)
+                    }
+                }
+                Toggle("إظهار القبعة", isOn: $capEnabled).onChange(of: capEnabled) { _, _ in apply() }
+                Toggle("إظهار حقيبة الظهر", isOn: $backpackEnabled).onChange(of: backpackEnabled) { _, _ in apply() }
+                Spacer()
+                Button("تم") { dismiss() }
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background(Color.blue, in: Capsule())
+            }
+            .padding(22)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("إغلاق") { dismiss() }
+                }
+            }
+            .onAppear { apply() }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func apply() {
+        game.applyCustomization(outfit: outfit, capEnabled: capEnabled, backpackEnabled: backpackEnabled)
     }
 }
 
