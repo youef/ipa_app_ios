@@ -64,7 +64,7 @@ struct AdventureHomeView: View {
                             Spacer()
                             if !started {
                                 VStack(spacing: 10) {
-                                    Text("🏡").font(.system(size: 43))
+                                    Text("🏜️").font(.system(size: 43))
                                     Text("أهلاً بك في براري عرعر").font(.system(size: 20, weight: .heavy))
                                     Text("استكشف السهول والتلال والأودية").font(.system(size: 12)).foregroundStyle(.white.opacity(0.72))
                                     Button("ابدأ الاستكشاف") { started = true }
