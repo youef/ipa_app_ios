@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 enum StreamKind: String, CaseIterable, Identifiable {
     case hls = "HLS / M3U8"
