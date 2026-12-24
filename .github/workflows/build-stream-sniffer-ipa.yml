@@ -48,4 +48,10 @@ jobs:
           name: StreamSnifferPro-unsigned-ipa
           path: StreamSnifferPro/StreamSnifferPro-unsigned.ipa
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 14\n\n      - name: Publish IPA to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: stream-sniffer-build-${{ github.run_number }}
+          name: Stream Sniffer Pro build ${{ github.run_number }}
+          prerelease: true
+          files: StreamSnifferPro/StreamSnifferPro-unsigned.ipa
