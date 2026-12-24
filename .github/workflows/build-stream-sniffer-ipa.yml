@@ -7,6 +7,9 @@ on:
       - "StreamSnifferPro/**"
       - ".github/workflows/build-stream-sniffer-ipa.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -21,9 +24,14 @@ jobs:
         working-directory: StreamSnifferPro
         run: xcodegen generate
 
+      - name: Resolve Swift packages
+        working-directory: StreamSnifferPro
+        run: xcodebuild -resolvePackageDependencies -project StreamSnifferPro.xcodeproj -scheme StreamSnifferPro
+
       - name: Build unsigned app
         working-directory: StreamSnifferPro
         run: |
+          set -euo pipefail
           xcodebuild \
             -project StreamSnifferPro.xcodeproj \
             -scheme StreamSnifferPro \
@@ -36,11 +44,14 @@ jobs:
       - name: Package unsigned IPA
         working-directory: StreamSnifferPro
         run: |
+          set -euo pipefail
           APP_PATH="build/Build/Products/Release-iphoneos/StreamSnifferPro.app"
           test -d "$APP_PATH"
+          rm -rf Payload
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
           /usr/bin/zip -qry StreamSnifferPro-unsigned.ipa Payload
+          shasum -a 256 StreamSnifferPro-unsigned.ipa
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
@@ -48,7 +59,9 @@ jobs:
           name: StreamSnifferPro-unsigned-ipa
           path: StreamSnifferPro/StreamSnifferPro-unsigned.ipa
           if-no-files-found: error
-          retention-days: 14\n\n      - name: Publish IPA to GitHub Release
+          retention-days: 14
+
+      - name: Publish IPA to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: stream-sniffer-build-${{ github.run_number }}
