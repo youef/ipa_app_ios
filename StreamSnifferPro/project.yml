@@ -3,12 +3,19 @@ options:
   bundleIdPrefix: com.youef
   deploymentTarget:
     iOS: "16.0"
+packages:
+  SwiftStreamExtractor:
+    url: https://github.com/tgeselle/SwiftStreamExtractor.git
+    from: 0.1.0
 targets:
   StreamSnifferPro:
     type: application
     platform: iOS
     sources:
       - path: Sources
+    dependencies:
+      - package: SwiftStreamExtractor
+        product: StreamExtractor
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.youef.streamsnifferpro
