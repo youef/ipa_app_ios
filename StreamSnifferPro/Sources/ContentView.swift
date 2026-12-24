@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import StreamExtractor
 
 struct ContentView: View {
     @EnvironmentObject private var store: StreamStore
@@ -8,6 +9,7 @@ struct ContentView: View {
     @State private var showImport = false
     @State private var shareURL: URL?
     @State private var alert: String?
+    @State private var isExtracting = false
 
     var body: some View {
         TabView {
@@ -54,12 +56,24 @@ struct ContentView: View {
                             .textInputAutocapitalization(.never).keyboardType(.URL).autocorrectionDisabled()
                             .padding(13).background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
                         Button {
-                            do { try store.add(urlText); urlText = ""; alert = "تم حفظ الرابط." }
+                            do { try store.add(urlText); urlText = ""; alert = "تم حفظ الرابط المباشر." }
                             catch { alert = error.localizedDescription }
                         } label: {
-                            Label("تحليل وحفظ", systemImage: "arrow.down.circle.fill")
+                            Label("حفظ رابط مباشر", systemImage: "link.badge.plus")
                                 .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        }.buttonStyle(.borderedProminent)
+                        }.buttonStyle(.bordered)
+
+                        Button(action: extractPage) {
+                            HStack {
+                                if isExtracting { ProgressView().tint(.white) }
+                                Label(isExtracting ? "جارٍ فحص الصفحة..." : "استخراج مصادر الفيديو",
+                                      systemImage: "viewfinder")
+                            }
+                            .frame(maxWidth: .infinity).padding(.vertical, 10)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isExtracting || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
                         Button { showImport = true } label: {
                             Label("استيراد قائمة M3U", systemImage: "text.badge.plus")
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -152,6 +166,40 @@ struct ContentView: View {
                 Spacer()
             }.padding().navigationTitle("استيراد M3U")
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("إغلاق") { showImport = false } } }
+        }
+    }
+
+    private func extractPage() {
+        let raw = urlText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let pageURL = URL(string: raw),
+              ["http", "https"].contains(pageURL.scheme?.lowercased() ?? ""),
+              pageURL.host != nil else {
+            alert = "أدخل رابط صفحة ويب صحيحاً يبدأ بـ HTTP أو HTTPS."
+            return
+        }
+
+        isExtracting = true
+        Task {
+            do {
+                let found = try await StreamExtractor().streams(for: pageURL)
+                var saved = 0
+                for stream in found {
+                    do {
+                        try store.add(stream.url.absoluteString)
+                        saved += 1
+                    } catch {
+                        // Skip duplicates while preserving other discovered streams.
+                    }
+                }
+                isExtracting = false
+                urlText = ""
+                alert = saved > 0
+                    ? "تم العثور على \(found.count) مصدر وحفظ \(saved) رابط جديد."
+                    : "عُثر على \(found.count) مصدر، لكنها محفوظة مسبقاً."
+            } catch {
+                isExtracting = false
+                alert = "لم يتم العثور على رابط بث مباشر. قد تحتاج الصفحة إلى تشغيل الفيديو، أو قد تستخدم حماية DRM، أو تتطلب تسجيل دخول."
+            }
         }
     }
 
